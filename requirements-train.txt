@@ -1,0 +1,9 @@
+# Extra packages for the notebooks and for retraining the pest CNN.
+# TensorFlow does not support Python 3.15 yet; use 3.13 or 3.14 for this.
+-r requirements.txt
+tensorflow>=2.20
+scipy
+h5py
+matplotlib
+seaborn
+jupyter

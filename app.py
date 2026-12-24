@@ -1,17 +1,14 @@
-from flask import Flask, render_template, request, Markup
+from flask import Flask, render_template, request
+from markupsafe import Markup
 import pandas as pd
+from utils.crop_model import train_crop_model
 from utils.fertilizer import fertilizer_dict
+from utils.pest_model import PestModel, load_image
 import os
 import numpy as np
-from keras.preprocessing import image
-from keras.models import load_model
-import pickle
 
-classifier = load_model('Trained_model.h5')
-classifier._make_predict_function()
-
-crop_recommendation_model_path = 'Crop_Recommendation.pkl'
-crop_recommendation_model = pickle.load(open(crop_recommendation_model_path, 'rb'))
+classifier = PestModel('Trained_model.npz')
+crop_recommendation_model = train_crop_model('Data/crop_recommendation.csv')
 
 app = Flask(__name__)
 
@@ -67,14 +64,12 @@ def fertilizer_recommend():
 
 
 def pred_pest(pest):
+    """Class number of the pest in the photo, or None if it is not an image."""
     try:
-        test_image = image.load_img(pest, target_size=(64, 64))
-        test_image = image.img_to_array(test_image)
-        test_image = np.expand_dims(test_image, axis=0)
-        result = classifier.predict_classes(test_image)
-        return result
-    except:
-        return 'x'
+        photo = load_image(pest)
+    except (OSError, ValueError):
+        return None
+    return classifier.predict(photo)
 
 @app.route("/")
 @app.route("/index.html")
@@ -104,27 +99,27 @@ def predict():
         file.save(file_path)
 
         pred = pred_pest(pest=file_path)
-        if pred == 'x':
+        if pred is None:
             return render_template('unaptfile.html')
-        if pred[0] == 0:
+        if pred == 0:
             pest_identified = 'aphids'
-        elif pred[0] == 1:
+        elif pred == 1:
             pest_identified = 'armyworm'
-        elif pred[0] == 2:
+        elif pred == 2:
             pest_identified = 'beetle'
-        elif pred[0] == 3:
+        elif pred == 3:
             pest_identified = 'bollworm'
-        elif pred[0] == 4:
+        elif pred == 4:
             pest_identified = 'earthworm'
-        elif pred[0] == 5:
+        elif pred == 5:
             pest_identified = 'grasshopper'
-        elif pred[0] == 6:
+        elif pred == 6:
             pest_identified = 'mites'
-        elif pred[0] == 7:
+        elif pred == 7:
             pest_identified = 'mosquito'
-        elif pred[0] == 8:
+        elif pred == 8:
             pest_identified = 'sawfly'
-        elif pred[0] == 9:
+        elif pred == 9:
             pest_identified = 'stem borer'
 
         return render_template(pest_identified + ".html",pred=pest_identified)
@@ -147,4 +142,5 @@ def crop_prediction():
         return render_template('crop-result.html', prediction=final_prediction, pred='img/crop/'+final_prediction+'.jpg')
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    # Not 5000: macOS uses that port for AirPlay
+    app.run(debug=True, port=int(os.environ.get('PORT', 5001)))

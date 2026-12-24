@@ -1,1 +1,2 @@
-runtime: python37
+runtime: python313
+entrypoint: gunicorn -b :$PORT app:app

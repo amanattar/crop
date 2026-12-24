@@ -47,18 +47,24 @@ The Intelligent Crop Recommendation Portal is a web-based recommendation system 
 
 ### Models
 - **cnn_model.ipynb** and **crop_model.ipynb**: Jupyter notebooks for training and evaluating models.
-- **Trained_Model_1.h5**: Saved model file used for crop and fertilizer recommendations.
+- **Trained_model.npz**: Pest CNN weights the app loads. Made from `Trained_model.h5` by **export_pest_model.py**.
+- **Trained_model.h5**: The same pest CNN as saved by Keras in `cnn_model.ipynb`.
 
 ### Application Files
-- **app.py**: Main application file, likely a Flask app for running the web server.
-- **requirements.txt** and **runtime.txt**: Specify Python dependencies and runtime requirements.
+- **app.py**: The Flask app.
+- **requirements.txt**: Packages needed to run the app.
+- **requirements-train.txt**: Extra packages for the notebooks and retraining (includes TensorFlow).
+- **app.yaml** and **runtime.txt**: Hosting settings.
+- **tests/**: Checks that the recommendations are correct.
 
 ### Frontend
 - **Static**: Contains CSS, JavaScript, and image resources for the web application's front end.
 - **Templates**: HTML templates such as `CropRecommendation.html` and `FertilizerRecommendation.html` for rendering the crop and fertilizer recommendation views.
 
 ### Utils Directory
-- **fertilizer.py**: Contains utility functions for suggesting fertilizers based on crop nutrient requirements.
+- **fertilizer.py**: Fertilizer advice text for high, low and correct N, P and K.
+- **crop_model.py**: Trains the crop model from the CSV when the app starts.
+- **pest_model.py**: Runs the pest CNN with NumPy, so the app does not need TensorFlow.
 
 ---
 
@@ -73,9 +79,11 @@ Follow these steps to set up and run the application locally.
     ```
 
 2.  **Install Dependencies:**  
-    Ensure Python is installed, then run:
+    You need Python 3.11 or newer. TensorFlow is not required.
     
     ```bash
+    python3 -m venv .venv
+    source .venv/bin/activate      # Windows: .venv\Scripts\activate
     pip install -r requirements.txt
     ```
     
@@ -85,8 +93,24 @@ Follow these steps to set up and run the application locally.
     python app.py
     ```
     
-    The app will start on `localhost:5000` by default.
+    Open `http://localhost:5001`. To use another port, run `PORT=8000 python app.py`.
+
+4.  **Run the Tests (optional):**
     
+    ```bash
+    pip install pytest
+    python -m pytest tests
+    ```
+
+### Retraining the pest model
+
+Put your photos in `Data/train/<pest>/` and `Data/test/<pest>/`. Use Python 3.13 or 3.14, because TensorFlow does not support 3.15 yet.
+
+```bash
+pip install -r requirements-train.txt
+jupyter notebook cnn_model.ipynb   # run all cells
+python export_pest_model.py
+```
 
 * * *
 
