@@ -1,145 +1,109 @@
-Greetings Traveler,  
-Grim-terface v2.7 🧙‍♂️
+# Intelligent Crop Recommendation Portal (AgriCare)
 
-Let’s begin our coding quest! Below is the complete `README.md` file for the "Intelligent Crop Recommendation Portal" repository.
+A Flask web app that helps farmers decide what to grow, how to correct their soil and how to deal with pests. It uses machine learning for the crop and pest tools.
 
-* * *
+- [Project report on Medium](https://amanattar.medium.com/intelligent-crop-recommendation-portal-using-ml-c081dd37fdaf)
+- [Research paper in IRJMETS, June 2022 (PDF)](https://www.irjmets.com/uploadedfiles/paper/issue_6_june_2022/27077/final/fin_irjmets1656439850.pdf)
 
-# Intelligent Crop Recommendation Portal 🌾
+## What it does
 
-This repository hosts the Intelligent Crop Recommendation Portal, a machine learning-powered web application designed to assist farmers and agricultural specialists in selecting the best crops and fertilizers based on soil characteristics and environmental parameters. Developed by Aman Attar, this project leverages nutrient data and predictive models to make insightful agricultural recommendations.
+| Tool | You enter | You get | How it works |
+|---|---|---|---|
+| **Crop** | N, P, K, pH, rainfall, temperature, humidity | The most suitable of 22 crops | 13 scikit-learn models vote |
+| **Fertilizer** | N, P, K and the crop you want to grow | Advice for each nutrient that is too high or too low | Compares your soil with the crop's needs in `Data/Crop_NPK.csv` |
+| **Pesticide** | A photo of the pest | The pest's name, with products and doses | A small convolutional neural network (CNN) |
 
-For a detailed report on the project's development, please refer to the [Medium Article](https://amanattar.medium.com/intelligent-crop-recommendation-portal-using-ml-c081dd37fdaf).
+The pest model recognises aphids, armyworm, beetle, bollworm, earthworm, grasshopper, mites, mosquito, sawfly and stem borer. Earthworms are good for soil, so the app does not suggest a pesticide for them.
 
----
+## Run it on your computer
 
-## Table of Contents
-- [About the Project](#about-the-project)
-- [Features](#features)
-- [Directory Structure](#directory-structure)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
+You need Python 3.11 or newer. TensorFlow is not required.
 
----
+```bash
+git clone https://github.com/amanattar/crop
+cd crop
+python3 -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
 
-## About the Project
+Open <http://localhost:5001>. To use another port on Mac or Linux, run `PORT=8000 python app.py`.
 
-The Intelligent Crop Recommendation Portal is a web-based recommendation system aimed at improving crop yield and fertilizer application by utilizing machine learning models. By analyzing soil nutrient levels and environmental factors, the portal provides recommendations on the most suitable crops, as well as optimal fertilizers and pesticides, fostering sustainable agricultural practices.
+### Try it
 
----
+On the Crop page, enter these values. The answer should be **rice**.
 
-## Features
+| N | P | K | pH | Rainfall (mm) | Temperature (°C) | Humidity (%) |
+|---|---|---|---|---|---|---|
+| 91 | 35 | 39 | 6.9 | 206 | 23.7 | 80 |
 
-- **Crop Recommendation:** Suggests the best crops based on soil nutrient content and environmental data.
-- **Fertilizer Recommendation:** Provides fertilizer suggestions tailored to crop types and soil characteristics.
-- **Pesticide Guidance:** Recommends pesticides for managing common pests.
-- **Data Visualization:** Offers visual insights on soil nutrients and crop recommendations.
-- **User-Friendly Web Application:** Interactive interface for easy access to recommendations and information.
+On the Pesticide page, upload `tests/fixtures/mite.jpg`. The answer should be **mites**.
 
----
+## Accuracy
 
-## Directory Structure
+| Model | Data | Accuracy |
+|---|---|---|
+| Crop | 2,200 rows, 100 for each of 22 crops | 98.1% on rows held out from training (average of 4 random 85/15 splits) |
+| Pest | 3,001 training and 500 test photos | 95% on the test photos, as recorded in `cnn_model.ipynb` |
 
-### Data Directory
-- **Crop_NPK.csv** and **crop_recommendation.csv**: Contain nutrient values and recommendations for different crops.
+The pest photos are not included in this repository.
 
-### Models
-- **cnn_model.ipynb** and **crop_model.ipynb**: Jupyter notebooks for training and evaluating models.
-- **Trained_Model_1.h5**: Saved model file used for crop and fertilizer recommendations.
+## Limitations
 
-### Application Files
-- **app.py**: Main application file, likely a Flask app for running the web server.
-- **requirements.txt** and **runtime.txt**: Specify Python dependencies and runtime requirements.
+- **Pesticide doses are a guide only.** Rates depend on the crop and the country. Always follow the product label.
+- Some of the products shown are registered in the Philippines and may not be sold in India.
+- The pest model always picks one of its 10 classes, even if the photo shows something else.
+- Uploaded photos are saved in `static/user uploaded`, so the app needs a host that lets it write to its own folder.
 
-### Frontend
-- **Static**: Contains CSS, JavaScript, and image resources for the web application's front end.
-- **Templates**: HTML templates such as `CropRecommendation.html` and `FertilizerRecommendation.html` for rendering the crop and fertilizer recommendation views.
+## Project structure
 
-### Utils Directory
-- **fertilizer.py**: Contains utility functions for suggesting fertilizers based on crop nutrient requirements.
+```
+app.py                    Flask app and page routes
+utils/
+  crop_model.py           Trains the crop model when the app starts
+  pest_model.py           Runs the pest CNN with NumPy
+  fertilizer.py           Fertilizer advice text
+Data/
+  crop_recommendation.csv Training data for the crop model
+  Crop_NPK.csv            Ideal N, P and K for 30 crops
+Trained_model.npz         Pest CNN weights used by the app
+Trained_model.h5          The same CNN as saved by Keras
+export_pest_model.py      Converts the .h5 file to .npz
+templates/, static/       Web pages, styles and images
+tests/                    Checks that the recommendations are correct
+Preprocessing.ipynb       Explores the crop data
+crop_model.ipynb          Crop model experiments
+cnn_model.ipynb           Trains the pest CNN
+requirements.txt          Packages for the app
+requirements-train.txt    Extra packages for the notebooks
+```
 
----
+## Run the tests
 
-## Installation
+```bash
+pip install pytest
+python -m pytest tests
+```
 
-Follow these steps to set up and run the application locally.
+## Retrain the models
 
-1. **Clone the Repository:**
-   ```bash
-   git clone https://github.com/amanattar/crop
-   cd crop
-    ```
+**Crop model:** edit `Data/crop_recommendation.csv` and restart the app. A new crop also needs a photo at `static/img/crop/<crop>.jpg`.
 
-2.  **Install Dependencies:**  
-    Ensure Python is installed, then run:
-    
-    ```bash
-    pip install -r requirements.txt
-    ```
-    
-3.  **Run the Application:**
-    
-    ```bash
-    python app.py
-    ```
-    
-    The app will start on `localhost:5000` by default.
-    
+**Pest model:** put photos in `Data/train/<pest>/` and `Data/test/<pest>/`, one folder for each of the 10 pests. Use Python 3.13 or 3.14, because TensorFlow does not support 3.15 yet.
 
-* * *
+```bash
+pip install -r requirements-train.txt
+jupyter notebook cnn_model.ipynb   # run all cells
+python export_pest_model.py
+```
 
-Usage
------
+## Contributing
 
-1.  **Crop Recommendation:**
-    
-    *   Navigate to the Crop Recommendation page.
-    *   Input soil parameters (NPK values, moisture, temperature, etc.).
-    *   Receive a list of recommended crops based on the provided data.
-2.  **Fertilizer Advice:**
-    
-    *   Use the Fertilizer Recommendation section.
-    *   Input the crop type and soil nutrient needs to get tailored fertilizer suggestions.
-3.  **Pesticide Information:**
-    
-    *   Access information on pest management strategies.
-    *   Find suitable pesticides for common pests based on crop types and region.
+Fork the repository, make your change on a new branch, run the tests and open a pull request.
 
-* * *
+## License
 
-Contributing
-------------
+[MIT](LICENSE)
 
-Contributions are highly encouraged! To get started:
-
-1.  **Fork the Repository** and clone it locally.
-2.  **Create a New Branch** for your feature or bug fix:
-    
-    ```bash
-    git checkout -b feature/YourFeatureName
-    ```
-    
-3.  **Commit Changes** and push to your branch:
-    
-    ```bash
-    git push origin feature/YourFeatureName
-    ```
-    
-4.  **Submit a Pull Request** for review.
-
-* * *
-
-License
--------
-
-This project is licensed under the MIT License. See the `LICENSE` file for more details.
-
-* * *
-
-With the Intelligent Crop Recommendation Portal, you can easily determine the optimal crops and fertilizers tailored to specific soil and environmental conditions. Whether you are a developer, farmer, or agricultural scientist, we welcome your contributions and feedback to improve the system.
-
-Enjoy farming smarter! 🌱✨
-
-* * *
+Created by [Aman Attar](https://github.com/amanattar).
