@@ -114,7 +114,6 @@ def test_crop_form_accepts_every_value_in_training_data(client, field, column):
 @pytest.mark.parametrize('pest, product, dose', [
     ('mites', 'biostadt-malathion-57-ec', '3.0-5.0 Tbsp/16 L'),
     ('grasshopper', 'biostadt-malathion-57-ec', '3.0-5.0 Tbsp/16 L'),
-    ('earthworm', 'biostadt-malathion-57-ec', '3.0-5.0 Tbsp/16 L'),
     ('armyworm', 'prudent-50-ec', '3.0-5.0 Tbsp/16 L'),
     ('bollworm', 'kozuka', '600-1000 ml/Ha'),
     ('stem borer', 'voter', '50 ml/Ha'),
@@ -125,3 +124,11 @@ def test_pesticide_dose(pest, product, dose):
         page = portal.render_template(pest + '.html', pred=pest)
     shown = re.search(re.escape(product) + r'\.jpg.*?Dose:\s*([^<]+)<', page, re.S)
     assert shown.group(1).strip() == dose
+
+
+def test_earthworm_page_does_not_recommend_pesticide():
+    with portal.app.test_request_context():
+        page = portal.render_template('earthworm.html', pred='earthworm')
+    assert 'Dose:' not in page
+    assert 'img/pesticide' not in page
+    assert 'good for your soil' in page
